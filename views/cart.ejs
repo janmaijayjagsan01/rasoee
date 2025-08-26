@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cart</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <link rel="stylesheet" href="/css/cart.css">
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1 class="bag-title"><i class="fa fa-arrow-left"
+                    style="margin-right: 10px; cursor: pointer; font-size: 24px;"
+                    onclick="window.location.href='/home'"></i>Your Order Summary<h1>
+        </header>
+
+        <div class="shopping-grid">
+            <div class="products-section">
+                <h2 class="section-title">Product</h2>
+
+                <div class="shipping-form">
+                    <h2 class="section-title">Calculated Shipping</h2>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="Address">Delivery Location</label>
+                            <input type="text" id="address" placeholder="Enter delivery location">
+                        </div>
+                        <div class="form-group">
+                            <label for="Near">Nearby Landmarks</label>
+                            <input type="text" id="near" placeholder="Enter nearby landmarks">
+                        </div>
+                    </div>
+
+                    <button class="update-btn">Update for this Purchase</button>
+                </div>
+            </div>
+
+            <div class="summary-section">
+                <h2 class="section-title">Coupon Code</h2>
+                <div class="coupon-section">
+                    <input type="text" class="coupon-input" placeholder="Enter coupon code">
+                    <button class="apply-btn">Apply</button>
+                </div>
+                <h2 class="section-title">Order Summary</h2>
+                <div class="summary-item">
+                    <span class="summary-label">Subtotal:</span>
+                    <span class="summary-value" id="subAmount">$71.50</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">GST(Tax):</span>
+                    <span class="summary-value" id="gst">-$6.00</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">Shipping Charges:</span>
+                    <span class="summary-value" id="shippingCharge">6</span>
+                </div>
+
+                <div class="summary-total">
+                    <span>Total Payable:</span>
+                    <span id="amount">$65.50</span>
+                </div>
+
+                <div class="free-shipping">
+                    Free Shipping<br>
+                    When you spend ₹350+
+                </div>
+
+                <button class="apply-btn cta-btn" style="width: 100%;">Proceed to Checkout</button>
+            </div>
+            <div id="map"></div>
+        </div>
+
+        <div class="contact-options">
+            <div class="contact-card">
+                <div class="contact-icon">
+                    <i class="fas fa-phone-alt"></i>
+                </div>
+                <div class="contact-title">Call Us Anytime</div>
+                <div class="contact-text">+91 9621675161</div>
+            </div>
+
+            <div class="contact-card">
+                <div class="contact-icon">
+                    <i class="fas fa-comments"></i>
+                </div>
+                <div class="contact-title">Chat With Us</div>
+                <div class="contact-text">We offer 24-hour chat support</div>
+            </div>
+
+            <div class="contact-card">
+                <div class="contact-icon">
+                    <i class="fas fa-gift"></i>
+                </div>
+                <div class="contact-title">Gift Cards</div>
+                <div class="contact-text">For your loved one, in any amount</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+        let map, marker;
+
+        if (navigator.geolocation) {
+            navigator.geolocation.watchPosition(
+                position => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+
+                    // Only initialize the map once
+                    if (!map) {
+                        map = L.map('map').setView([lat, lon], 15);
+
+                        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                            attribution: '&copy; OpenStreetMap contributors'
+                        }).addTo(map);
+
+                        marker = L.marker([lat, lon]).addTo(map)
+                            .bindPopup('You are here!')
+                            .openPopup();
+                    } else {
+                        // Update marker and view
+                        marker.setLatLng([lat, lon]);
+                        map.setView([lat, lon]);
+                    }
+                },
+                error => alert('Location access denied or unavailable'),
+                { enableHighAccuracy: true }
+            );
+        } else {
+            alert('Geolocation is not supported by this browser.');
+        }
+
+
+        const items = JSON.parse(sessionStorage.getItem("items") || "[]");
+        const cartBody = document.getElementsByClassName("products-section")[0];
+
+        /*items.forEach(item => {
+            cartBody.innerHTML += `
+                <tr>
+                    <td class="image"><img src="${item.itemImg}" alt="${item.itemName}"></td>
+                    <td>${item.itemName}</td>
+                    <td>${item.itemDes}</td>
+                    <td class="price">₹${item.itemPrice}/-</td>
+                </tr>
+            `;
+        });*/
+        let index = 0;
+        let values = JSON.parse(sessionStorage.getItem("values") || 0);
+        console.log(values)
+        items.forEach((item) => {
+            cartBody.insertAdjacentHTML('afterbegin', `<div class="product">
+                <div class="product-image"><img src="${item.itemImg}" alt="${item.itemName}"></div>
+                <div class="product-details">
+                    <div class="product-category"></div>
+                    <div class="product-name">${item.itemName}</div>
+                    <div class="product-attributes">
+                        <div class="product-color">${item.itemDes}</div>
+                    </div>
+                </div>
+                <div class="product-price-info">
+                    <div class="product-price">₹${item.itemPrice}</div>
+                    <div class="product-quantity">
+                        <button class="quantity-btn quantity-btn-neg">-</button>
+                        <span class="quantity-number" data-id="${index}">${values[index]}</span>
+                        <button class="quantity-btn quantity-btn-pos">+</button>
+                    </div>
+                    <div class="product-total">₹${item.itemPrice * values[index++]}</div>
+                </div>
+            </div>`)
+        })
+
+        let quantityBtnNeg = Array.from(document.getElementsByClassName("quantity-btn-neg"));
+        let quantityBtnPos = Array.from(document.getElementsByClassName("quantity-btn-pos"));
+
+        quantityBtnNeg.forEach((Element) => {
+            Element.addEventListener("click", (e) => {
+                e.preventDefault();
+                if (parseInt(Element.nextElementSibling.innerHTML) <= 1) {
+                    return;
+                }
+                let current = --values[parseInt(Element.nextElementSibling.dataset.id)];
+                Element.nextElementSibling.innerHTML = current;
+                let parent = Element.parentElement;
+                parent.nextElementSibling.innerHTML = `₹${parseInt(parent.previousElementSibling.innerHTML.slice(1)) * current}`
+                updateValues()
+
+            })
+        })
+
+        quantityBtnPos.forEach((Element) => {
+            Element.addEventListener("click", (e) => {
+                e.preventDefault();
+                let current = ++values[parseInt(Element.previousElementSibling.dataset.id)];
+                Element.previousElementSibling.innerHTML = current;
+                let parent = Element.parentElement;
+                parent.nextElementSibling.innerHTML = `₹${parseInt(parent.previousElementSibling.innerHTML.slice(1)) * current}`
+                updateValues()
+            })
+        })
+
+        function updateValues() {
+            let subAmount = document.getElementById("subAmount");
+            let amount = document.getElementById("amount");
+            let gst = document.getElementById("gst");
+            let shippingCharge = document.getElementById("shippingCharge");
+
+            let productTotal = Array.from(document.querySelectorAll(".product-total"))
+            let total = 0;
+            productTotal.forEach((e)=> {
+                total += parseInt(e.innerHTML.slice(1))
+            });
+            subAmount.innerHTML = `₹${total}`;
+            gst.innerHTML = `₹${(total*5)/100}`;
+            shippingCharge.innerHTML = `₹50`
+            amount.innerHTML = `₹${total + ((total*5)/100) + 50}`
+        }
+        updateValues();
+
+        let btnPay = document.getElementsByClassName("cta-btn")[0];
+        btnPay.addEventListener("click", (e) => {
+            e.preventDefault();
+            paymentGateway(items);
+        })
+
+        async function paymentGateway(items) {
+
+            try {
+                const keyRes = await fetch("/get-key");
+                const keyData = await keyRes.json();
+
+                const res = await fetch("/create-order", {
+                    method: "post",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ items: items, values: values })
+                });
+
+                const data = await res.json();
+                const email = window.sessionStorage.getItem("email").split("@")[0]
+                const receiptId = `${email}_${Date.now()}`;
+
+                const options = {
+                    key: keyData.key,
+                    amount: data.amount,
+                    currency: "INR",
+                    name: "Rasoee",
+                    description: "Nothing",
+                    order_id: data.orderId,
+                    handler: async function (response) {
+                        window.location.href = "/home"
+                    },
+                    prefill: {
+                        email: email,
+                        amount: data.amount
+                    },
+                    theme: {
+                        color: "#528FF0"
+                    }
+                }
+
+                const razorpay = new Razorpay(options);
+                razorpay.open();
+
+            } catch (err) {
+                console.log("Some error occured!", err);
+                alert("Failed to start payment.");
+            }
+        }
+
+    </script>
+
+
+</body>
+
+</html>
